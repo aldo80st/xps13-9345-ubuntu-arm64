@@ -99,11 +99,12 @@ a0a041d0b25dda0167e0ec659586f603c7a9faf82731ad76b774866aa5d452eb  semantic.diff
    consumidores en el DTS; el driver EC v8 no está cargado).
 5. Dictamen: `PASS` / `CHANGES_REQUIRED`, registrado en #49.
 
-## Revisión independiente (30-nov-2026)
+## Revisión independiente (1-dic-2026 UTC)
 
-Sesión de Claude separada, sin el contexto del autor, con autorización de Aldo en lugar de
-Codex (no despachable). Reconstruyó por su cuenta y con el script. Dictamen inicial
-`CHANGES_REQUIRED`, solo por el endurecimiento del script; parche y hashes **correctos**:
+La hizo una sesión de Claude separada, sin el contexto del autor, en lugar de Codex
+(no despachable). Aldo delegó esa decisión ("toma tú las decisiones", 30-nov 20:58 CST).
+Reconstruyó por su cuenta y con el script. Dictamen inicial `CHANGES_REQUIRED`, solo por
+el endurecimiento del script; parche y hashes **correctos**. Re-revisión de `c9a9981`: **PASS**.
 
 - Línea añadida idéntica a upstream; stock `b9f09976…` y candidato `4a6d1851…`
   reproducidos; `SHA256SUMS` idéntico; diff semántico de una sola propiedad.
@@ -115,8 +116,10 @@ Codex (no despachable). Reconstruyó por su cuenta y con el script. Dictamen ini
   ignora líneas vacías, `--check-schema` exige `dt-validate` y salida real, `gpgv` ya no
   oculta una firma mala, y la nota del backport menciona la línea de contexto.
 
-En el XPS (solo lectura y build sin root): `/boot/dtb-7.3.0-11-generic` = `b9f09976…`, DT vivo
-sin GPIO65 reservado, y la compilación nativa ARM64 dio el mismo `SHA256SUMS`.
+El revisor no tuvo acceso al XPS. Lo siguiente lo comprobó el autor en el XPS el
+30-nov-2026 hacia las 20:55 CST (solo lectura y build sin root): `/boot/dtb-7.3.0-11-generic`
+= `b9f09976…`, DT vivo sin GPIO65 reservado, y la compilación nativa ARM64 dio el mismo
+`SHA256SUMS`.
 
 ## Gates pendientes antes de aplicar (fuera de este PR)
 
