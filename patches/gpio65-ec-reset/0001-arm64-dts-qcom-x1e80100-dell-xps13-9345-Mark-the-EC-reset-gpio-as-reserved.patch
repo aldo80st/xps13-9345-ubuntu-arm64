@@ -16,7 +16,9 @@ Signed-off-by: Abel Vesa <abel.vesa@oss.qualcomm.com>
 Link: https://lists.openwall.net/linux-kernel/2026/09/22/918
 [xps13-9345-ubuntu-arm64: backport of upstream v3 04/13 to Ubuntu
  linux 7.3.0-11.12 (stonking). Added line is byte-identical to upstream;
- only the hunk offset differs (@@ -1093 upstream, @@ -1319 here).
+ the hunk offset (@@ -1093 upstream, @@ -1319 here) and the trailing
+ context line (cam_indicator_en upstream, cam_rgb_default here) differ
+ because the Ubuntu diff changes this dts.
  Message-Id: <20260922-dts-qcom-hamoa-reserve-ec-reset-gpio-v3-4-fde7f8a53382@oss.qualcomm.com>]
 ---
  arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dts | 1 +

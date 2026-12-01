@@ -20,7 +20,7 @@ ORIG=linux_7.3.0.orig.tar.gz
 ORIG_SHA256=f8d82362396a3a7373c3f6c2ae601e2fcc3d7ed81e03e6e10c76c648a4b52ed0
 DIFF=linux_7.3.0-11.12.diff.gz
 DIFF_SHA256=ce7059a9614b93198ab3fb8e07e5a9fae6d2ff9d4d8a8370eb40ecdb206d1244
-PATCH_SHA256=e93fbd82f4969511848e575abf844dac434f8f0e1ae6cf03faf2a02a1f85325d
+PATCH_SHA256=21d73a64f10a5ebaa2fc5c7191efcbc7648749bef4cd2440d03d4bb06cfec70b
 
 # Expected outputs.
 DTB_REL=arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dtb
@@ -50,17 +50,29 @@ done
 [[ -n $CACHE && -n $OUTPUT ]] || { usage; exit 2; }
 [[ $JOBS =~ ^[0-9]+$ ]] || die 2 'invalid --jobs'
 (( EUID != 0 )) || die 3 'refusing to run as root'
+SYSTEM_DIRS=(/boot /efi /lib /lib64 /usr /etc /var /bin /sbin)
 safe_path() {
-    [[ $1 =~ ^/[A-Za-z0-9._/+@-]+$ && /$1/ != */../* ]] || die 3 "unsafe absolute path: $1"
-    case "$1/" in
-        /boot/*|/efi/*|/lib/*|/usr/*|/etc/*|/var/*) die 3 "refusing system path: $1";;
-    esac
+    [[ $1 =~ ^/[A-Za-z0-9._/+@-]+$ ]] || die 3 "unsafe absolute path: $1"
+    [[ /$1/ != */../* && /$1/ != */./* && $1 != *//* ]] || die 3 "unsafe absolute path: $1"
+    # Check both the literal path and the fully resolved one (symlinked parents,
+    # /bin -> /usr/bin, etc.) against every system dir and its resolved target.
+    local real d rd
+    real=$(realpath -m -- "$1") || die 3 "cannot resolve path: $1"
+    for d in "${SYSTEM_DIRS[@]}"; do
+        rd=$(realpath -m -- "$d")
+        case "$1/" in "$d"/*|"$rd"/*) die 3 "refusing system path: $1";; esac
+        case "$real/" in "$d"/*|"$rd"/*) die 3 "refusing system path: $1 -> $real";; esac
+    done
 }
 safe_path "$CACHE"; safe_path "$OUTPUT"
+CACHE=$(realpath -m -- "$CACHE"); OUTPUT=$(realpath -m -- "$OUTPUT")
 [[ ! -e $OUTPUT ]] || die 3 'output must not exist'
-for tool in curl sha256sum tar patch make gcc flex bison dtc fdtget; do
+for tool in curl sha256sum realpath tar patch make gcc flex bison dtc fdtget; do
     command -v "$tool" >/dev/null || die 4 "missing tool: $tool"
 done
+if ((SCHEMA)); then
+    command -v dt-validate >/dev/null || die 4 'missing tool: dt-validate (pip install dtschema)'
+fi
 
 check_sha() { [[ $(sha256sum "$1" | cut -d' ' -f1) == "$2" ]] || die 5 "SHA256 mismatch: $1"; }
 
@@ -77,10 +89,19 @@ done
 # The .dsc carries the archive checksums; check they agree with our pins.
 grep -q " $ORIG_SHA256 [0-9]* $ORIG\$" "$CACHE/$DSC" || die 5 '.dsc does not list pinned orig hash'
 grep -q " $DIFF_SHA256 [0-9]* $DIFF\$" "$CACHE/$DSC" || die 5 '.dsc does not list pinned diff hash'
+# Trust rests on the pinned SHA256 values and on rebuilding the installed /boot
+# DTB bit-for-bit. The .dsc PGP signature (Ubuntu kernel team key
+# 39D301AC5273897591E5EFAB91D86A5B641A0426) is reported, never silently assumed.
 if command -v gpgv >/dev/null && [[ -r /usr/share/keyrings/ubuntu-archive-keyring.gpg ]]; then
-    # Informational: the .dsc is signed by the Ubuntu kernel team, not the archive key.
-    gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg "$CACHE/$DSC" >/dev/null 2>&1 \
-        && echo 'gpgv: .dsc signature OK' || echo 'gpgv: .dsc signer not in archive keyring (informational)'
+    if gpg_out=$(gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg "$CACHE/$DSC" 2>&1); then
+        echo 'gpgv: .dsc signature OK'
+    elif grep -q 'BAD signature' <<<"$gpg_out"; then
+        die 5 'gpgv: BAD .dsc signature'
+    else
+        echo "gpgv: .dsc signature NOT verified (informational): $(grep -m1 -o 'No public key\|Can.t check signature.*' <<<"$gpg_out" || echo unknown)"
+    fi
+else
+    echo 'gpgv: .dsc signature NOT verified (gpgv or keyring missing)'
 fi
 
 mkdir -p -- "$OUTPUT"
@@ -114,11 +135,15 @@ check_sha "$OUTPUT/candidate.dtb" "$CANDIDATE_SHA256"
 dtc -q -I dtb -O dts -s "$OUTPUT/stock.dtb" >"$OUTPUT/stock.dts"
 dtc -q -I dtb -O dts -s "$OUTPUT/candidate.dtb" >"$OUTPUT/candidate.dts"
 diff -u --label stock.dts --label candidate.dts "$OUTPUT/stock.dts" "$OUTPUT/candidate.dts" >"$OUTPUT/semantic.diff" || true
-changed=$(grep -c '^[-+][^-+]' "$OUTPUT/semantic.diff" || true)
+changed=$(grep -E '^[-+]' "$OUTPUT/semantic.diff" | grep -cvE '^(---|\+\+\+) ' || true)
 [[ $changed == 2 ]] || die 8 "semantic diff touches $changed lines, expected 2"
 grep -q '^-.*gpio-reserved-ranges = <0x2c 0x04 0x4c 0x04 0xee 0x01>;$' "$OUTPUT/semantic.diff" || die 8 'unexpected removed line'
 grep -q '^+.*gpio-reserved-ranges = <0x2c 0x04 0x4c 0x04 0x41 0x01 0xee 0x01>;$' "$OUTPUT/semantic.diff" || die 8 'unexpected added line'
 if ((SCHEMA)); then
+    for l in stock candidate; do
+        grep -q 'from schema \$id:' "$OUTPUT/$l.build.log" \
+            || die 9 "dtbs_check produced no schema output for $l (dt-validate did not run?)"
+    done
     filt() { grep -v -e '^  [A-Z]' -e 'Makefile:' "$1" || true; }
     diff <(filt "$OUTPUT/stock.build.log") <(filt "$OUTPUT/candidate.build.log") >/dev/null \
         || die 9 'dtbs_check warnings differ between stock and candidate'

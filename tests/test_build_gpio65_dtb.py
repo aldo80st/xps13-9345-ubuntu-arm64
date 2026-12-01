@@ -53,6 +53,23 @@ class Gpio65Guards(unittest.TestCase):
             self.assertIn("refusing system path", r.stderr)
 
     @unittest.skipIf(os.geteuid() == 0, "root is refused before path checks")
+    def test_refuses_disguised_system_paths(self):
+        for p in ("//boot/x", "/./boot/x", "/bin/x", "/sbin/x", "/lib64/x", "/var/tmp/x"):
+            r = self.run_script("--cache", "/tmp/c", "--output", p)
+            self.assertEqual(r.returncode, 3, p)
+            r = self.run_script("--cache", p, "--output", "/tmp/o-gpio65-none")
+            self.assertEqual(r.returncode, 3, "cache " + p)
+
+    @unittest.skipIf(os.geteuid() == 0, "root is refused before path checks")
+    def test_refuses_symlinked_parent(self):
+        with tempfile.TemporaryDirectory() as d:
+            link = Path(d) / "bootlink"
+            link.symlink_to("/boot")
+            r = self.run_script("--cache", d + "/c", "--output", str(link / "x"))
+            self.assertEqual(r.returncode, 3)
+            self.assertIn("refusing system path", r.stderr)
+
+    @unittest.skipIf(os.geteuid() == 0, "root is refused before path checks")
     def test_refuses_relative_and_dotdot(self):
         self.assertEqual(self.run_script("--cache", "c", "--output", "/tmp/o").returncode, 3)
         self.assertEqual(self.run_script("--cache", "/tmp/c", "--output", "/tmp/../boot").returncode, 3)
