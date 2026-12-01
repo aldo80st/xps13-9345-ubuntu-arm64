@@ -15,7 +15,7 @@ Candidato y build: [p0-gpio65-dtb-patch.md](p0-gpio65-dtb-patch.md).
 | Cmdline | `… clk_ignore_unused pd_ignore_unused cma=128M efi=noruntime quiet splash …` (sin `stubble.*`) |
 | GRUB | `GRUB_DEFAULT=0`, menú visible 5 s (`/etc/default/grub.d/99-xps-ec-default.cfg`) |
 | `grubenv` | `next_entry=` vacío |
-| Disco | Windows en `nvme0n1p3` (NTFS, BitLocker), Ubuntu en `nvme0n1p6` (ext4, sin cifrar), ESP `nvme0n1p1` |
+| Disco | Windows en `nvme0n1p3` (NTFS; el 1-dic udev la detecta como `ntfs` normal, no `BitLocker`), Ubuntu en `nvme0n1p6` (ext4, sin cifrar), ESP `nvme0n1p1` |
 | Entrada antigua | `/etc/grub.d/42_xps_ec_test` apunta a kernel **-10** y DTB EC v8; no usar ni tocar |
 
 Compilación nativa en el XPS (sin root, `~/.local/state/xps-health/gpio65-native-20261130`):
@@ -24,13 +24,25 @@ Compilación nativa en el XPS (sin root, `~/.local/state/xps-health/gpio65-nativ
 
 ## Antes de empezar (Aldo)
 
-1. **Clave de recuperación de BitLocker a mano** (papel o cuenta Microsoft), comprobada
-   contra el ID de clave que muestra Windows. El plan no toca la partición de Windows ni
+1. **BitLocker:** el 1-dic-2026 Aldo indicó que Windows ya no está bloqueado, y desde Linux
+   `nvme0n1p3` aparece como `ntfs` normal (sin firma `BitLocker`). Si sigue así, la clave ya no
+   es requisito. Conviene confirmarlo en Windows (`manage-bde -status C:` → «Totalmente
+   descifrado»). Si el descifrado no hubiera terminado, la clave sigue siendo necesaria. El plan no toca la partición de Windows ni
    el binario EFI de GRUB/shim, solo `grub.cfg` y un DTB en `/boot`. El riesgo de que
    BitLocker pida la clave es bajo, pero no es cero si Windows arranca encadenado desde GRUB.
-2. Batería por encima del 50 %. **Una sola variable:** misma alimentación y dock que en
-   los reinicios (USB-C vía D6000), porque ahí fue donde ocurrieron.
+2. Batería por encima del 50 %. **Una sola variable a la vez** (ver «Orden de pruebas»).
 3. Estar frente al equipo durante el primer arranque.
+
+## Orden de pruebas: dock D6000 vs GPIO65
+
+Los 5 cortes abruptos registrados (28-nov 23:57, 29-nov 18:16 y 18:24, 1-dic 00:34 y 00:53 CST)
+ocurrieron con el D6000 conectado. Desde el 1-dic por la tarde el XPS está **sin dock**. Si se
+aplica GPIO65 a la vez que se quita el dock, cambian dos variables y no se sabrá cuál ayudó.
+
+1. **Línea base sin dock, DTB stock** (en curso desde el 1-dic): 48–72 h de uso normal.
+2. Si **hay** cortes sin dock → el dock no es condición necesaria; aplicar GPIO65 sin dock.
+3. Si **no hay** cortes sin dock → reconectar el D6000 y aplicar GPIO65 con dock, para ver si
+   el parche evita los cortes asociados al dock.
 
 ## Pasos (requieren `sudo`; no ejecutar sin aprobación)
 
@@ -84,7 +96,7 @@ journalctl -k -b | grep -iE 'pinctrl|tlmm|gpio.*65' | head
 grub-editenv list                                       # next_entry vacío otra vez
 ```
 
-Si la verificación pasa, la observación es la misma de antes: uso normal con el D6000,
+Si la verificación pasa, la observación sigue la condición elegida en «Orden de pruebas»,
 monitor `xps-power-display` activo y comparación contra los 3 reinicios del 28/29-nov.
 El arranque **predeterminado sigue siendo el stock**. Cada nuevo arranque con el candidato
 necesita otro `grub-reboot` (o elegirlo en el menú). Hacerlo predeterminado es otra
@@ -97,7 +109,7 @@ decisión, aparte de esta.
 | Arranca pero algo falla | Reiniciar normal: `next_entry` ya se consumió y vuelve el stock. |
 | Se cuelga al arrancar | Mantener el botón de encendido ~10 s, encender, y en el menú GRUB (5 s) elegir la primera entrada «Ubuntu». |
 | No enciende tras el apagado forzado | Es el síntoma que describe el parche upstream cuando se mueve el reset del EC. Cargador desconectado, mantener el botón 30 s; si sigue, desconectar la batería interna (manual de servicio Dell 9345). No debería pasar: el candidato **impide** tocar esa línea. |
-| Windows pide la clave BitLocker | Introducir la clave de recuperación; no afecta a Ubuntu. |
+| Windows pide la clave BitLocker | Solo si el cifrado sigue activo: introducir la clave; no afecta a Ubuntu. |
 | Quitar la prueba por completo | `sudo rm /etc/grub.d/43_xps_gpio65 /boot/dtbs/7.3.0-11-generic/qcom/xps13-9345-gpio65.dtb && sudo update-grub` |
 
 El DTB stock (`x1e80100-dell-xps13-9345.dtb` y su `.bak`) no se toca en ningún paso.
