@@ -1,0 +1,37 @@
+From: Abel Vesa <abel.vesa@oss.qualcomm.com>
+Date: Tue, 22 Sep 2026 10:51:13 +0300
+Subject: [PATCH] arm64: dts: qcom: x1e80100-dell-xps13-9345: Mark the EC reset
+ gpio as reserved
+
+GPIO 65 from TLMM is used by the embedded controller as its reset line.
+
+On some devices, toggling the embedded controller reset line makes the
+device not power up at all, unless the battery is unplugged.
+
+So reserve it in order to prevent Linux from requesting or
+reconfiguring it.
+
+Fixes: f5b788d0e8cd ("arm64: dts: qcom: Add support for X1-based Dell XPS 13 9345")
+Signed-off-by: Abel Vesa <abel.vesa@oss.qualcomm.com>
+Link: https://lists.openwall.net/linux-kernel/2026/09/22/918
+[xps13-9345-ubuntu-arm64: backport of upstream v3 04/13 to Ubuntu
+ linux 7.3.0-11.12 (stonking). Added line is byte-identical to upstream;
+ the hunk offset (@@ -1093 upstream, @@ -1319 here) and the trailing
+ context line (cam_indicator_en upstream, cam_rgb_default here) differ
+ because the Ubuntu diff changes this dts.
+ Message-Id: <20260922-dts-qcom-hamoa-reserve-ec-reset-gpio-v3-4-fde7f8a53382@oss.qualcomm.com>]
+---
+ arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dts | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dts b/arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dts
+--- a/arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dts
++++ b/arch/arm64/boot/dts/qcom/x1e80100-dell-xps13-9345.dts
+@@ -1319,6 +1319,7 @@
+ &tlmm {
+ 	gpio-reserved-ranges = <44 4>,  /* SPI11 (TPM) */
+ 			       <76 4>,  /* SPI19 (TZ Protected) */
++			       <65 1>, /* EC reset */
+ 			       <238 1>; /* UFS Reset */
+ 
+ 	cam_rgb_default: cam-rgb-default-state {
