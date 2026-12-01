@@ -39,7 +39,10 @@ Los 5 cortes abruptos registrados (28-nov 23:57, 29-nov 18:16 y 18:24, 1-dic 00:
 ocurrieron con el D6000 conectado. Desde el 1-dic por la tarde el XPS está **sin dock**. Si se
 aplica GPIO65 a la vez que se quita el dock, cambian dos variables y no se sabrá cuál ayudó.
 
-1. **Línea base sin dock, DTB stock** (en curso desde el 1-dic): 48–72 h de uso normal.
+1. **Línea base sin dock, DTB stock, con el cargador original de Dell** (o solo batería):
+   48–72 h de uso normal. El 1-dic por la tarde el XPS estaba sin dock pero con la batería
+   externa USB que ha provocado fallos de pantalla; esa fuente es otra variable, así que no
+   cuenta como línea base y **no se aplica GPIO65 con ella conectada**.
 2. Si **hay** cortes sin dock → el dock no es condición necesaria; aplicar GPIO65 sin dock.
 3. Si **no hay** cortes sin dock → reconectar el D6000 y aplicar GPIO65 con dock, para ver si
    el parche evita los cortes asociados al dock.
