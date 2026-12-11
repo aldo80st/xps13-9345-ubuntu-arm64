@@ -11,6 +11,7 @@ Repositorio comunitario de problemas, diagnósticos, soluciones reproducibles y 
 - Audio, Wi-Fi y cámara aparecen enumerados; esto **no** demuestra funcionamiento completo.
 
 ## Guías
+- [Fedora Workstation ARM64: plan maestro de compatibilidad](docs/fedora-xps-master-plan.md)
 - [DisplayLink + Secure Boot](docs/secure-boot-evdi.md)
 - [Firmware de video IRIS](docs/qcom-iris.md)
 - [Ventiladores / EC](docs/thermal-ec.md)
