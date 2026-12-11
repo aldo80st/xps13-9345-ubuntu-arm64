@@ -47,4 +47,26 @@ Ruta operativa: **S0 → piloto S1 → S7 para audio**. En paralelo, inventario 
 - Issue [#58](https://github.com/aldo80st/xps13-9345-ubuntu-arm64/issues/58): integración de compatibilidad y estados; [#50](https://github.com/aldo80st/xps13-9345-ubuntu-arm64/issues/50) conserva autoridad sobre EC/PMIC/térmico/reinicios. No se crean epics paralelos.
 - Audio: [#4](https://github.com/aldo80st/xps13-9345-ubuntu-arm64/issues/4), [PR #67](https://github.com/aldo80st/xps13-9345-ubuntu-arm64/pull/67). Hibernación: [#21](https://github.com/aldo80st/xps13-9345-ubuntu-arm64/issues/21). DisplayLink: [#1](https://github.com/aldo80st/xps13-9345-ubuntu-arm64/issues/1). El repositorio sigue siendo la fuente de verdad del estado de cada frente.
 - Cada sprint actualiza una entrada por versión: `frente / kernel / firmware / prueba / resultado / evidencia / rollback / bloqueo`. Reusar el issue rector; no cerrar incidencias por inventario, ensamblaje o prueba sintética.
-- **Siguiente decisión del propietario:** autorizar o no únicamente la inspección privilegiada de initramfs, entradas de arranque y ESP para cerrar la puerta de recuperación. Eso no autoriza instalación ni reinicio. Mientras tanto se mantienen abiertas las tareas pasivas de inventario y comparación stock.
+- **Autorización recibida:** inspección privilegiada de solo lectura para recuperación. No incluye instalación ni reinicio. El checkpoint siguiente distingue la autorización del acceso efectivo.
+
+## Checkpoint de ejecución — stock `7.3.8-300.fc45.aarch64`
+
+| Frente | Resultado observado | Estado y límite |
+| --- | --- | --- |
+| S0 — Arranque | Metadata no privilegiada: Fedora es la entrada UEFI activa, GRUB 2.12, systemd-stub `262.2-1.fc45`; están instalados `7.3.8` y `7.2.11`. `sudo -n` rechazó la lectura por requerir autenticación. | **HUMAN_REQUIRED**: la autorización conversacional no otorga credenciales locales. No se confirmó qué entradas BLS están disponibles ni se probó retorno físico. |
+| S0 — Alternativa sin privilegios | Se descargó y verificó el RPM firmado exacto `kernel-uki-dtbloader-7.3.8-300.fc45.aarch64`. El initramfs `/boot/initramfs-7.3.8-300.fc45.aarch64.img` figura como `%ghost`: su contenido no está en el RPM. El script del paquete llama a `kernel-install` con el cargador. | El RPM sirve para identificar el empaquetado, no para sustituir la inspección del initramfs local. No se ejecutó el script del RPM. |
+| S1 — Audio | `/sound` sigue ausente y ALSA sigue sin tarjeta. | Piloto bloqueado por S0; no se cambió el candidato ni el sistema. |
+| S2 — GPU y video | Herramientas extraídas de RPM verificados: EGL 1.5 y OpenGL sobre **Adreno X1-85** en GBM, Wayland y surfaceless; Vulkan expone Adreno con Turnip y un dispositivo CPU llvmpipe aparte. Una muestra H.264 sintética de 24 cuadros se decodificó completa por CPU. `vainfo` en `/dev/dri/renderD128` y la decodificación forzada VA-API fallaron al inicializar. El módulo `qcom_iris` está cargado, pero el dispositivo `video-codec` no está enlazado a un driver y no hay `/dev/video*`. FFmpeg stock no ofrece el decoder `h264_v4l2m2m`; esa llamada no es una prueba del hardware V4L2. | API de render GPU comprobada; **aceleración H.264 no demostrada** y cámara no probada. No extrapolar a Chrome, rendimiento o estabilidad prolongada. |
+| S3 — Periféricos | Wi-Fi conectado, Bluetooth activo con un controlador. D6000 ausente. | No se cambió red, no se emparejaron dispositivos ni se testearon pantallas externas. |
+| S4/S5 — SCMI/NPU | Sin políticas CPUFreq expuestas en sysfs. CDSP activo, sin nodo FastRPC CDSP o acelerador observado; el journal registra un probe FastRPC que falló con `-12`. | No se atribuye el fallo a una causa ni se afirma que el NPU funcione. Sin carga térmica ni cambios de energía. |
+
+Siguiente paso: completar la **autenticación local** para las lecturas autorizadas de S0; no intercambiar contraseñas por chat. La comprobación posterior del regreso a Fedora stock sigue siendo una prueba física y requiere su propia autorización. No se reinició, instaló ni escribió en las rutas de arranque.
+
+Desde una terminal local, esta inspección no instala, monta ni cambia ningún archivo de arranque. Compartir solo el resumen; no divulgar el contenido completo de entradas BLS, identificadores de partición ni parámetros de arranque:
+
+```bash
+sudo lsinitrd -m "/boot/initramfs-$(uname -r).img"
+sudo grubby --default-kernel
+sudo ls -1 /boot/loader/entries | grep -Eo '7\.[0-9]+\.[0-9]+-[[:alnum:]._-]+\.aarch64' | sort -u
+sudo test -r /boot/efi/EFI/fedora/shimaa64.efi && printf 'Shim Fedora legible\n'
+```
