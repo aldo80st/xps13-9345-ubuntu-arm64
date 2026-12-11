@@ -70,3 +70,11 @@ sudo grubby --default-kernel
 sudo ls -1 /boot/loader/entries | grep -Eo '7\.[0-9]+\.[0-9]+-[[:alnum:]._-]+\.aarch64' | sort -u
 sudo test -r /boot/efi/EFI/fedora/shimaa64.efi && printf 'Shim Fedora legible\n'
 ```
+
+## S0 — autenticación local completada
+
+Se desbloqueó la lectura con `pkexec` y el mecanismo local de autenticación de Fedora, sin compartir credenciales ni cambiar `sudoers`. `grubby` confirmó `7.3.8-300.fc45.aarch64` como predeterminado, otra entrada para `7.2.11-300.fc45.aarch64` y una entrada de rescate. Se comprobaron los archivos initramfs de ambos kernels y el shim Fedora; no se arrancó la alternativa ni el rescate.
+
+El initramfs real del kernel activo pesa aproximadamente 73 MiB, fue generado con dracut `111-5.fc45` y contiene `/init` de systemd, módulos dracut `btrfs`, `dm`, `rootfs-block`, `devicetree-firmware` y `qcom-adsp`, además de los módulos de kernel NVMe y dm-crypt. No enumeró el módulo ASoC `snd-soc-x1e80100`; el piloto deberá integrar explícitamente el módulo candidato y verificar su selección. El PE sintético no sirve como reemplazo.
+
+**Estado S0:** lectura privilegiada completada y ruta stock documentada estáticamente; reversión física aún `NOT_RUN`. No se modificó el kernel predeterminado, la ESP ni la configuración. Preparar un medio separado y arrancar desde él siguen siendo operaciones distintas, sujetas a autorización específica.
