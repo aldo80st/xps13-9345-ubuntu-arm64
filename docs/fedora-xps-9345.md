@@ -2,6 +2,8 @@
 
 Este perfil es independiente de las instrucciones para Ubuntu. No instalar DKMS, firmware, paquetes ni parches de Ubuntu para reproducirlo.
 
+Plan y estado del piloto: [multisprint de audio interno](fedora-xps-audio-multisprint.md).
+
 ## Línea base
 
 Evidencia del equipo: Fedora 45 Workstation, XPS 13 9345 SKU `0C69`, firmware UEFI `2.15.0`, kernel activo `7.2.11-300.fc45.aarch64`. `7.3.8-300.fc45.aarch64` estaba instalado, pero no se arrancó como parte de la prueba.
