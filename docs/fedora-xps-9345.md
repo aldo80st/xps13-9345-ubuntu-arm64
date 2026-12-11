@@ -69,7 +69,22 @@ sha256sum baseline.dtb candidate.dtb
 
 Resultado: la base no declara `/sound`; el candidato declara `qcom,x1e80100-sndcard`, enlaces WSA/VA y cuatro altavoces repartidos en dos buses SoundWire habilitados. DTC emitió las mismas 37 advertencias en ambos. El DTB candidato tiene SHA-256 `4597b1dcd695c5730aeeea860a61c4240b79f27300fc69f4fce7a44f6c1249ab`. Esto valida estructura, no compatibilidad con el paquete Fedora, registros de ALSA ni seguridad acústica.
 
-**No instalar ni arrancar este DTB.** Antes de plantear una prueba física: contrastar la ruta del woofer derecho y el soporte ASoC con el RFC, repetir contra la fuente exacta del RPM, validar bindings y conservar un arranque recuperable. La aceptación física requiere tarjeta ALSA interna, perfil HiFi, comprobación de canales a volumen bajo y revisión de errores SoundWire; no se hizo en esta fase. Seguimiento: #4 y #58.
+**No instalar ni arrancar este DTB.** El parche incluido arriba es un control de laboratorio, no el candidato de seguimiento: dirige el woofer derecho a `WSA2 WSA_SPK2 OUT`, igual que el tweeter derecho.
+
+## Seguimiento: fuente exacta de Fedora y mapa de canales
+
+La XPS ya arrancó con `7.3.8-300.fc45.aarch64` entre ambas sesiones. Se confirmó de nuevo: el árbol activo sigue sin `/sound`, ALSA no enumera tarjetas y PipeWire solo ofrece `Dummy Output`. El arranque no fue iniciado por este laboratorio.
+
+1. Se descargó el [SRPM de Fedora][fedora-srpm], se verificó la firma con `rpmkeys --checksig` y se confirmó el NVR `7.3.8-300.fc45`. SHA-256 del SRPM: `96159217a8463f2ed6b9b54fc62f3aab3b299d0ac7d4bb63c12b556428ac0d2b`. Se extrajo su tarball y se aplicó `patch-7.3-redhat.patch` según `kernel.spec`; `linux-kernel-test.patch` estaba vacío. Con `dtc -@`, el DTB de control fue idéntico byte por byte al DTB instalado: `d2503ef5af6a8342be98d7f0d2d6f1e016df4313b16337c5213f61332bc4f4aa`.
+2. En lugar de apilar cambios sobre el control antiguo, se aplicó desde la base Fedora la [serie comunitaria de seis parches, revisión fijada][series], comprobando `git apply --check` antes de cada uno. El nuevo DTB declara `dell,xps13-9345-sndcard`, conecta el woofer derecho a `WSA2 WSA_SPK1 OUT` y mantiene el tweeter derecho en `WSA2 WSA_SPK2 OUT`. El hash del DTB es `27d7308a1d8cd9222e0e4d224bc5be62b6ccbe7d5b8c9b10a0416fe94a296f06`. No añadió advertencias de DTC. `dt-validate` no produjo diagnósticos para la base ni el candidato con los bindings del árbol parcheado; un control negativo con una propiedad inválida en `/sound` sí fue detectado.
+3. Se compiló el driver ASoC modificado como módulo externo con `W=1`, GCC 16.2 y el `kernel-devel` exacto. El `.ko` declara el alias Dell y su `vermagic` coincide con el módulo de Fedora. No se generó BTF por falta del `vmlinux` correspondiente y no se cargó el módulo. Se ejecutó la función real de mapeo en un arnés aislado: 12 casos pasaron (configuración genérica y Dell, tamaños de 0 a 5, códigos de error y límites de escritura). Para cuatro canales, Dell produce `FR,RB,FL,LB`; de uno a tres conserva el mapa genérico.
+4. El código fuente del códec WSA884x de Fedora coincide con el del tarball incluido en su SRPM y no contiene la recuperación PA downstream señalada en el [reporte de Omarchy][codec]. No se añadió el reemplazo de códec de esa otra distribución; el reporte tampoco demuestra que Fedora esté libre de fallos SoundWire al reproducir.
+
+**Decisión:** el DTB de seguimiento y el módulo pasan las comprobaciones offline, pero no constituyen una imagen de arranque validada. Para una prueba física, preparar una entrada de arranque separada y seleccionable una sola vez que cargue juntos el DTB y el módulo del mismo kernel, comprobar que Fedora original sigue disponible como opción de recuperación y obtener autorización antes de tocar el arranque o reiniciar. Validar primero ALSA y HiFi, luego canales y micrófono a volumen bajo. Detenerse ante errores SoundWire/PA, distorsión o inicialización fallida. No hay aceptación física ni prueba de protección de altavoces. Seguimiento: #4 y #58.
+
+[fedora-srpm]: https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/source/tree/Packages/k/kernel-7.3.8-300.fc45.src.rpm
+[series]: https://gist.github.com/42lizard/9acc6ba15a263ba392d162bc0c3c6d5f/e7a6dd9ed3cf560cd863f20f9cbc3c5c8e519885
+[codec]: https://github.com/omacom/omarchy-pkgs/issues/2293
 
 ## Sources:
 
