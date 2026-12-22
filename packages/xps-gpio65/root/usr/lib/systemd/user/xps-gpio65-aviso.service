@@ -1,0 +1,9 @@
+[Unit]
+Description=Avisa si falta el parche GPIO65
+ConditionUser=!@system
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 20
+ExecStart=/usr/lib/xps-gpio65/aviso

@@ -1,0 +1,3 @@
+/etc/grub.d/47_xps_gpio65_auto
+/etc/default/grub.d/99-xps-gpio65.cfg
+/etc/kernel/postinst.d/zz-xps13-gpio65
