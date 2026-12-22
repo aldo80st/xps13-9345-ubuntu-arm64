@@ -21,7 +21,9 @@ jobs:
   shell-syntax:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Validate Bash syntax
         run: |
           for script in scripts/*.sh; do
@@ -29,3 +31,7 @@ jobs:
           done
       - name: Python regression tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -q
+      - name: Validate Python read-only hardware smoke tooling
+        run: |
+          python3 -m py_compile scripts/*.py
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
