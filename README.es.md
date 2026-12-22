@@ -11,6 +11,7 @@ Repositorio comunitario de problemas, diagnósticos, soluciones reproducibles y 
 - Audio, Wi-Fi y cámara aparecen enumerados; esto **no** demuestra funcionamiento completo.
 
 ## Guías
+- [Fedora Workstation ARM64: línea base y laboratorio de audio (sin instalar)](docs/fedora-xps-9345.md)
 - [DisplayLink + Secure Boot](docs/secure-boot-evdi.md)
 - [Firmware de video IRIS](docs/qcom-iris.md)
 - [Ventiladores / EC](docs/thermal-ec.md)
