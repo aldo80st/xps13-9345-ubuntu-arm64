@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "scripts/**"
+      - "packages/**"
       - "tests/**"
       - "docs/hibernate-upstream-projects.lock.json"
       - "docs/hibernate-canonical-source-i1-evidence.json"
@@ -10,6 +11,7 @@ on:
   pull_request:
     paths:
       - "scripts/**"
+      - "packages/**"
       - "tests/**"
       - "docs/hibernate-upstream-projects.lock.json"
       - "docs/hibernate-canonical-source-i1-evidence.json"
@@ -26,8 +28,8 @@ jobs:
           persist-credentials: false
       - name: Validate Bash syntax
         run: |
-          for script in scripts/*.sh; do
-            bash -n "$script"
+          for script in scripts/*.sh packages/*/*.sh packages/*/root/usr/lib/*/*; do
+            [ ! -f "$script" ] || bash -n "$script"
           done
       - name: Python regression tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -q

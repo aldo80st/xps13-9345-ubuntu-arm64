@@ -12,7 +12,7 @@ CACHE="$HOME/.cache/xps-ollama-api"
 MODELS="$HOME/.local/share/ollama/models"
 UNIT="$HOME/.config/systemd/user/ollama-local.service"
 MARKER="# Managed by xps13-9345-ubuntu-arm64 local-llm-api.sh"
-ACTION="$1"
+ACTION="${1:-}"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || fail "Missing command: $1"; }
 owned() { test ! -f "$UNIT" || grep -Fxq "$MARKER" "$UNIT" || fail "Refusing to change unmanaged service"; }
