@@ -1,0 +1,10 @@
+#!/bin/bash
+# Al iniciar sesión: avisa si el arranque actual o el kernel más nuevo no tienen el parche.
+T=/usr/lib/xps-gpio65/gpio65-dtb
+act="$(od -An -tu4 --endian=big "${XPS_PROC:-/proc/device-tree}/soc@0/pinctrl@f100000/gpio-reserved-ranges" | xargs)"
+nuevo="$($T kernels | head -1)"; listo="$($T listar | head -1)"
+if [[ " $act " != *" 65 1 "* ]]; then m="Este arranque ($(uname -r)) no tiene el parche GPIO65."
+elif [[ "$nuevo" != "$listo" ]]; then m="El kernel $nuevo no aceptó el parche. Sigues en ${listo:-otro kernel}."
+else exit 0; fi
+echo "$m"
+[[ -n "${XPS_PROC:-}" ]] || notify-send -u critical -a "XPS GPIO65" "Parche GPIO65 pendiente" "$m Avísale a Claude."

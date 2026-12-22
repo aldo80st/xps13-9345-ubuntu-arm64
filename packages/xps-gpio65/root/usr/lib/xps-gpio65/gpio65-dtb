@@ -1,0 +1,74 @@
+#!/bin/bash
+# Genera, para un kernel, el DTB EC v9 + GPIO65 (reset del EC) reservado.
+#   gpio65-dtb generar <kver>   crea el DTB; si algo no cuadra, lo retira y sale con error
+#   gpio65-dtb listar           kernels arrancables con el parche, del más nuevo al más viejo
+# XPS_ROOT solo se usa en las pruebas.
+set -euo pipefail
+R="${XPS_ROOT:-}"
+PIN=/soc@0/pinctrl@f100000
+EC=/soc@0/geniqup@bc0000/i2c@b94000/embedded-controller@3b
+ANTES="44 4 76 4 238 1"
+CON65="44 4 76 4 65 1 238 1"
+rangos() { fdtget -t i "$1" "$PIN" gpio-reserved-ranges 2>/dev/null | xargs; }
+con_ec() { [[ "$(fdtget -t s "$1" "$EC" compatible 2>/dev/null)" == *dell,xps13-9345-ec* ]]; }
+salida() { echo "$R/boot/dtbs/$1/qcom/xps13-9345-gpio65-auto.dtb"; }
+kernels() { local f; for f in "$R"/boot/vmlinuz-*-generic; do if [[ -s $f ]]; then echo "${f##*/vmlinuz-}"; fi; done | sort -rV; }
+modulo() { [[ -n "$(find "$R/lib/modules/$1/" -name 'dell-xps-ec.ko*' -print -quit 2>/dev/null)" ]]; }
+
+generar() {
+  local k="$1" q base out rr n ph
+  q="$R/boot/dtbs/$k/qcom"; out="$(salida "$k")"
+  T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+  # Nunca dejar un DTB viejo si la regeneración falla.
+  rm -f "$out"
+  falla() { echo "AVISO xps-gpio65: $k queda sin parche: $*" >&2; exit 1; }
+  # Si Ubuntu ya trae el nodo EC se usa su DTB; si no, el que genera zz-xps13-ec-dtb.
+  base="$q/x1e80100-dell-xps13-9345.dtb"
+  [[ -s $base ]] || falla "falta el DTB de Ubuntu"
+  if ! con_ec "$base"; then
+    [[ -s $q/xps13-9345-ec-v9.dtb ]] || falla "falta el DTB EC v9"
+    if [[ $q/xps13-9345-ec-v9.dtb -ot $base ]]; then
+      [[ -z $R ]] && /usr/local/sbin/xps-ec-dtb-sync.sh --kver "$k" || falla "el DTB EC v9 es más viejo que el de Ubuntu"
+    fi
+    base="$q/xps13-9345-ec-v9.dtb"
+    con_ec "$base" || falla "el DTB EC v9 no contiene el EC"
+  fi
+  modulo "$k" || falla "no hay módulo dell-xps-ec"
+  cp "$base" "$T/out.dtb"
+  dtc -q -s -I dtb -O dts -o "$T/a.dts" "$base" || falla "DTB ilegible"
+  # gpio65 solo puede aparecer en los pines de i2c16/spi16 (qup2_se0), y ambos deben estar apagados.
+  awk '/function = /{fn=$3} /"gpio65"/ && fn!="\"qup2_se0\";"{exit 1}' "$T/a.dts" || falla "otro dispositivo usa gpio65"
+  for n in i2c spi; do
+    [[ "$(fdtget -t s "$base" "/soc@0/geniqup@8c0000/$n@880000" status 2>/dev/null)" == disabled ]] || falla "$n@880000 usa gpio65"
+  done
+  ph="$(printf '0x%02x' "$(fdtget -t i "$base" "$PIN" phandle)")"
+  ! grep -qE "(gpios?|interrupts-extended) = <([^>]* )?$ph 0x41 " "$T/a.dts" || falla "otro dispositivo usa gpio65"
+  rr="$(rangos "$base")"
+  case "$rr" in
+    "$CON65") ;; # Ubuntu ya incluye el arreglo
+    "$ANTES")
+      # shellcheck disable=SC2086
+      fdtput -t i "$T/out.dtb" "$PIN" gpio-reserved-ranges $CON65 || falla "fdtput"
+      dtc -q -s -I dtb -O dts -o "$T/b.dts" "$T/out.dtb" || falla "resultado ilegible"
+      [[ "$(diff "$T/a.dts" "$T/b.dts" | grep -c '^[<>]')" == 2 ]] || falla "cambió algo más que el pin"
+      ;;
+    *) falla "gpio-reserved-ranges inesperado: $rr" ;;
+  esac
+  [[ "$(rangos "$T/out.dtb")" == "$CON65" ]] || falla "verificación final"
+  install -m 0644 "$T/out.dtb" "$out.new" || falla "no se pudo escribir"
+  mv -f "$out.new" "$out"
+  echo "xps-gpio65: $k listo"
+}
+listar() {
+  local k
+  for k in $(kernels); do
+    if [[ -s "$R/boot/initrd.img-$k" && -s "$(salida "$k")" ]] && modulo "$k" \
+      && [[ "$(rangos "$(salida "$k")")" == "$CON65" ]]; then echo "$k"; fi
+  done
+}
+case "${1:-}" in
+  generar) generar "${2:?falta kernel}" ;;
+  listar) listar ;;
+  kernels) kernels ;;
+  *) echo "uso: gpio65-dtb generar <kver> | listar | kernels" >&2; exit 2 ;;
+esac

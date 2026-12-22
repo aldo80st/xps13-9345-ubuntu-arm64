@@ -1,0 +1,20 @@
+#!/bin/sh
+# Entradas EC v9 + GPIO65. La del kernel más nuevo con parche válido tiene siempre el id xps-gpio65-auto.
+set -eu
+T="${XPS_TOOL:-/usr/lib/xps-gpio65/gpio65-dtb}"
+U="${GRUB_DEVICE_UUID:-}"
+[ -x "$T" ] && [ -n "$U" ] || exit 0
+id=xps-gpio65-auto
+for k in $("$T" listar || true); do
+  cat <<EOF
+menuentry 'Ubuntu XPS 9345 EC v9 + GPIO65 automático (${k})' --class ubuntu --class gnu-linux --id '${id}' {
+    insmod part_gpt
+    insmod ext2
+    search --no-floppy --fs-uuid --set=root ${U}
+    linux /boot/vmlinuz-${k} root=UUID=${U} ro clk_ignore_unused pd_ignore_unused cma=128M efi=noruntime quiet splash console=tty0 crashkernel=2G-4G:320M,4G-32G:512M,32G-64G:1024M,64G-128G:2048M stubble.dtb_override=false xps_ec_mode=dkms-overlay xps_gpio65=auto
+    initrd /boot/initrd.img-${k}
+    devicetree /boot/dtbs/${k}/qcom/xps13-9345-gpio65-auto.dtb
+}
+EOF
+  id="xps-gpio65-auto-old-${k}"
+done
