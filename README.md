@@ -5,7 +5,8 @@
 **Goal:** reproducible, reviewable fixes that preserve Secure Boot. No experimental kernel patches, security bypasses or vendor firmware binaries are redistributed here.
 
 ## Hardware and tested baseline
-- Dell XPS 13 9345 (ARM64, Snapdragon X Elite); Ubuntu 26.10; Linux `7.3.0-10-generic`.
+- Dell XPS 13 9345 (ARM64, Snapdragon X Elite); Ubuntu 26.10; first tested on Linux `7.3.0-10-generic`.
+- Current state (2026-12-22): Linux `7.3.0-23-generic`, BIOS 2.15.0, Secure Boot off.
 - Initial observed state: Secure Boot enabled; `evdi` 1.15 DKMS module signed but not accepted by kernel; `qcom-iris` video firmware missing.
 - A second device might behave differently. **Do not assume the procedures are universally validated.**
 
@@ -13,11 +14,15 @@
 
 | Problem | Evidence | Status | Documentation |
 | --- | --- | --- | --- |
-| DisplayLink D6000: EVDI fails under Secure Boot | `modprobe evdi`: Operation not permitted; service repeatedly fails | **Diagnosed; fix pending** | [EVDI/MOK](docs/secure-boot-evdi.md) |
-| Qualcomm IRIS video firmware | Missing `qcvss8380.mbn`, `-2` in journal | **Official Dell firmware installed, preserved across reboot; V4L2 device present; real decoding test pending. Overlay regression fixed.** | [Video firmware](docs/qcom-iris.md) |
-| Fan control / thermal throttling | Kernel EC patch v8 published Oct 25, 2026 | **Upstream patch; not installed** | [Thermal control](docs/thermal-ec.md) |
-| GNOME Resources 51.0: Qualcomm/Oryon CPU telemetry | Kernel exposes CPU temperatures, but Resources displays N/A; cpufreq policies absent | **Patch validated on upstream tag 51.0: 86 tests PASS; isolated GUI smoke PASS; distro app unchanged. CPU frequency pending kernel support.** | [Resources ARM64](docs/gnome-resources-arm64.md) |
+| DisplayLink D6000: EVDI fails under Secure Boot | `efi=noruntime` stops the kernel from importing the enrolled MOK | **Works with Secure Boot off; fix pending in Ubuntu ([LP #2172878](https://bugs.launchpad.net/bugs/2172878)).** | [EVDI/MOK](docs/secure-boot-evdi.md) |
+| Qualcomm IRIS video firmware | Missing `qcvss8380.mbn` | **Dell firmware installed; V4L2 H.264 decoding PASS on 2026-11-21. Chrome VA-API still fails.** | [Video firmware](docs/qcom-iris.md) |
+| Fan control / thermal throttling | EC driver not in Ubuntu 7.3.0-23 | **EC v9 loaded through DKMS; no fan reading exposed, cooling not validated.** | [Thermal control](docs/thermal-ec.md) |
+| Qualcomm Adreno GPU and Hexagon/CDSP | Adreno identified but GPU metrics N/A; CDSP running without DRM NPU accel | **90 Rust PASS locally and on GitHub ARM64; GPU UI labels verified via AT-SPI (real temperature/frequency, unavailable usage N/A). NPU kernel driver pending (#13).** | [GPU/NPU](docs/qualcomm-adreno-npu.md) |
+| Qualcomm Adreno: DRM msm por cliente | Resources 51 descarta datos `drm-engine-gpu`, mapea la tarjeta de forma incorrecta cuando DisplayLink ocupa `card0` y compila su helper original | **MSM fdinfo + interfaz de procesos: 91 pruebas Resources, 21 process-data y 7 Python PASS; 23 celdas GPU verificadas por AT-SPI con N/A/cero/actividad real. GPU global permanece N/A.** | [DRM fdinfo](docs/msm-fdinfo.md) |
+| GNOME Resources 51.0: Qualcomm/Oryon CPU telemetry | Resources displays N/A for CPU temperature | **Patch tested on upstream 51.0; distro app unchanged. Three SCMI cpufreq policies are now exposed by the kernel.** | [Resources ARM64](docs/gnome-resources-arm64.md) |
 | Speaker channel mapping | PipeWire exposes FL/FR/RL/RR; real speaker output not fully validated | **Investigation** | [Audio](docs/audio.md) |
+| EC reset line (GPIO65) not reserved | Linux could toggle the EC reset | **Fixed in Ubuntu 7.3.0-23. It did not stop the unexpected reboots (#50, #52).** | [xps-gpio65](packages/xps-gpio65/README.md) |
+| Local LLM API | Ollama on CPU, loopback only | **Verified, including service restart. No NPU.** | [Local API](docs/local-llm-api.md) |
 
 ## Safe workflow
 

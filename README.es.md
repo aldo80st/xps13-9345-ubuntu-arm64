@@ -2,6 +2,9 @@
 
 Repositorio comunitario de problemas, diagnósticos, soluciones reproducibles y procedimientos de reversión para **Dell XPS 13 9345 (Snapdragon X Elite)**.
 
+## Estado actual — 2026-12-22
+Kernel `7.3.0-23-generic`, BIOS 2.15.0 y Secure Boot desactivado. DisplayLink funciona solo así, a la espera de [LP #2172878](https://bugs.launchpad.net/bugs/2172878). El resumen por componente está en la tabla del [README en inglés](README.md#tracked-investigations). Los reinicios inesperados siguen abiertos (#50, #52).
+
 ## Estado inicial observado — 2026-11-01
 - Ubuntu 26.10, kernel `7.3.0-10-generic`, Secure Boot activado.
 - EVDI 1.15 firmado con un certificado MOK inscrito, pero rechazado por el kernel.
@@ -11,9 +14,14 @@ Repositorio comunitario de problemas, diagnósticos, soluciones reproducibles y 
 - Audio, Wi-Fi y cámara aparecen enumerados; esto **no** demuestra funcionamiento completo.
 
 ## Guías
+- [Fedora Workstation ARM64: línea base y laboratorio de audio (sin instalar)](docs/fedora-xps-9345.md)
 - [DisplayLink + Secure Boot](docs/secure-boot-evdi.md)
 - [Firmware de video IRIS](docs/qcom-iris.md)
 - [Ventiladores / EC](docs/thermal-ec.md)
+- [GPIO65 y DTB del EC: paquete xps-gpio65](packages/xps-gpio65/README.md)
+- [Diagnóstico XPS-VAL-01](docs/xps-val01-execution-20261121.md)
+- [API local con Ollama](docs/local-llm-api.md)
+- [GPU Adreno y NPU en GNOME Resources](docs/qualcomm-adreno-npu.md)
 - [Audio y SoundWire](docs/audio.md)
 - [Diagnóstico seguro](scripts/diagnose-readonly.sh)
 - [Hibernación ARM64: diagnóstico y plan seguro](docs/hibernation-arm64.md)

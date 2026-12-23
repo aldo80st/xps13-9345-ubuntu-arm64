@@ -1,3 +1,5 @@
 # Imported upstream EC v8 patch emails: preserve byte-exact SHA256 provenance.
 # Diff hunk context and email trailers retain their original whitespace.
 patches/dell-ec-v8/*.diff -whitespace
+# Unified diff needs one-character context lines representing empty lines.
+patches/*.patch whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

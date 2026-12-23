@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  T=/usr/lib/xps-gpio65/gpio65-dtb
+  for k in $("$T" kernels); do "$T" generar "$k" || true; done
+  update-grub
+  n="$("$T" listar | head -1)"
+  if [ -n "$n" ] && grep -q 'set default="xps-gpio65-auto"' /boot/grub/grub.cfg && grep -q -- "--id 'xps-gpio65-auto'" /boot/grub/grub.cfg; then
+    echo "LISTO: GPIO65 automático; predeterminado: $n"
+  else
+    echo "AVISO: sin kernel parcheado; el arranque anterior no cambia" >&2
+  fi
+fi
+exit 0

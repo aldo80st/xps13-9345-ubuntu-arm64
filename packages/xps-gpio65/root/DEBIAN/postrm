@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+case "$1" in remove|purge)
+  rm -f /boot/dtbs/*/qcom/xps13-9345-gpio65-auto.dtb
+  if command -v update-grub >/dev/null; then update-grub || true; fi ;;
+esac
+exit 0

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Corre después de zz-xps13-ec-dtb. Nunca hace fallar a apt.
+T=/usr/lib/xps-gpio65/gpio65-dtb
+[ -x "$T" ] && [ -n "${1:-}" ] || exit 0
+case "$1" in *-generic) ;; *) exit 0 ;; esac
+"$T" generar "$1" || logger -t xps-gpio65 "kernel $1 sin parche GPIO65" || true
+update-grub || true
+exit 0

@@ -1,0 +1,10 @@
+Package: xps-gpio65
+Version: 1.0
+Architecture: arm64
+Maintainer: Aldo <root@localhost>
+Depends: bash, device-tree-compiler, grub-common, grub2-common, libnotify-bin
+Section: kernel
+Priority: optional
+Description: Parche GPIO65 automático para Dell XPS 13 9345
+ Reserva el GPIO65 (reset del EC) en el DTB de cada kernel que instala apt
+ y deja como predeterminado el kernel más nuevo con parche verificado.
